@@ -1,36 +1,86 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Money Tracker — Quản lý thu chi cá nhân
 
-## Getting Started
+Web app quản lý tài chính cá nhân: ghi thu/chi nhanh (Quick Parser + Template), quản lý nhiều ví (tiền mặt, ngân hàng, ví điện tử, thẻ tín dụng), theo dõi ngân sách và xem tổng quan bằng Dashboard.
 
-First, run the development server:
+Xây dựng theo bộ tài liệu phân tích trong [`doc/`](./doc):
+- `TaiLieu_PhanTich_NghiepVu_QuanLyThuChi.md` — SRS/BRD v1.2
+- `LoTrinh_TrienKhai_QuanLyThuChi.md` — Lộ trình triển khai v1.0
+
+## Tính năng đã có
+
+| Mảng | Chi tiết |
+|---|---|
+| **Auth** (UC-01) | Đăng ký / đăng nhập / đăng xuất, session JWT lưu cookie, mật khẩu bcrypt |
+| **Danh mục** (UC-03) | CRUD đầy đủ, icon + màu, danh mục mặc định, xóa mềm gán về "Khác" (BR-07) |
+| **Ví** (UC-04) | CRUD, 4 loại ví + asset/liability, chuyển khoản giữa ví, phí tách giao dịch EXPENSE riêng (BR-04), lưu trữ/khôi phục/xóa mềm có ràng buộc (BR-10) |
+| **Thẻ tín dụng** (BR-12) | Dư nợ = liability, hạn mức `credit_limit`, chặn chi tiêu vượt hạn mức |
+| **Giao dịch** (UC-05) | Ghi thu/chi/chuyển khoản, **sửa** (đảo hiệu ứng cũ → áp hiệu ứng mới), xóa mềm (BR-11), cập nhật số dư ví tự động (BR-03), lọc theo loại/danh mục/ví/tháng/từ khóa |
+| **Nhập nhanh** (UC-06) | Quick Parser: `35k ca phe` → 35,000 + gợi ý danh mục "Ăn uống"; hỗ trợ `1m5`, `2tr`, `500.000`; Template 1-click "Dùng ngay" |
+| **Ngân sách** (UC-08) | Hạn mức theo danh mục/ tổng, thanh tiến trình, cảnh báo ≥80% / ≥100% (BR-06) |
+| **Dashboard** (UC-10) | Net Worth (asset − liability), thu/chi tháng, chênh lệch, Pie chart chi tiêu theo danh mục, giao dịch gần đây |
+
+### Chưa làm (GĐ nâng cao theo SRS)
+Settings/hồ sơ (UC-02), tỷ giá tham chiếu & quy đổi ngoại tệ (BR-13/BR-15), mục tiêu tiết kiệm (UC-09), giao dịch định kỳ (UC-07), báo cáo nâng cao (UC-11), xuất CSV/Excel (UC-13).
+
+## Công nghệ
+
+- **Framework:** Next.js 16 (App Router, Server Actions, Turbopack), React 19, TypeScript
+- **Database:** PostgreSQL + Prisma 7 (driver adapter `@prisma/adapter-pg`, `DECIMAL(15,2)` cho tiền tệ)
+- **Auth:** bcryptjs + jose (JWT HS256, cookie `session`)
+- **UI:** Tailwind CSS 4, font Geist
+- **Chất lượng:** ESLint, `tsc`, unit test nghiệp vụ (tsx), CI GitHub Actions
+
+## Yêu cầu
+
+- Node.js ≥ 20
+- PostgreSQL (local hoặc container)
+
+## Bắt đầu chạy
 
 ```bash
+# 1. Cài dependencies
+npm install
+
+# 2. Tạo .env từ mẫu và điền giá trị
+cp .env.example .env
+#   DATABASE_URL=postgresql://USER:PASSWORD@localhost:5432/money_tracker?schema=public
+#   AUTH_SECRET=<sinh bằng: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))">
+
+# 3. Tạo/migrate database
+npx prisma migrate dev
+
+# 4. Chạy dev server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# Mở http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Scripts
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Lệnh | Mô tả |
+|---|---|
+| `npm run dev` | Dev server (hot reload) |
+| `npm run build` | Build production |
+| `npm start` | Chạy bản build |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm test` | Unit test nghiệp vụ (parser, cập nhật số dư, chuyển khoản + phí, hạn mức thẻ, sửa/xóa) |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Test nghiệp vụ
+```bash
+npm test
+```
+`scripts/test-transactions.ts` chạy các kịch bản trực tiếp trên DB test: Quick Parser, EXPENSE/INCOME, thẻ tín dụng + hạn mức (BR-12), chuyển khoản + phí tách giao dịch (BR-04), sửa giao dịch đảo hiệu ứng, xóa mềm & khôi phục số dư.
 
-## Learn More
+### Helper dev
+```bash
+npx tsx scripts/make-session.ts [email] [password]
+```
+Tạo user demo (mặc định `demo@money.local` / `demo123456`) + in JWT session hợp lệ để test thủ công qua cookie.
 
-To learn more about Next.js, take a look at the following resources:
+## CI/CD
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+`.github/workflows/ci.yml`: Postgres 16 service + Node 22, chạy `prisma generate` → `migrate deploy` → `typecheck` → `lint` → `test` → `build` trên mỗi push.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Deploy
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Cần cấu hình biến môi trường `DATABASE_URL` và `AUTH_SECRET` trên môi trường production (Vercel/Railway/Neon...); chạy `npx prisma migrate deploy` trước khi khởi động app.
