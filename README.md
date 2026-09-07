@@ -18,6 +18,8 @@ Xây dựng theo bộ tài liệu phân tích trong [`doc/`](./doc):
 | **Nhập nhanh** (UC-06) | Quick Parser: `35k ca phe` → 35,000 + gợi ý danh mục "Ăn uống"; hỗ trợ `1m5`, `2tr`, `500.000`; Template 1-click "Dùng ngay" |
 | **Ngân sách** (UC-08) | Hạn mức theo danh mục/ tổng, thanh tiến trình, cảnh báo ≥80% / ≥100% (BR-06) |
 | **Dashboard** (UC-10) | Net Worth (asset − liability), thu/chi tháng, chênh lệch, Pie chart chi tiêu theo danh mục, giao dịch gần đây |
+| **Khoá sổ** | (`/bookkeeping`) đóng/mở khoá theo tháng; kỳ đã đóng **chặn tạo/sửa/xoá giao dịch** (giống kế toán); snapshot số dư đầu/cuối kỳ mỗi ví + tổng thu/chi |
+| **Báo cáo PDF** | (`/reports`) báo cáo thu/chi theo kỳ: tổng thu/chi/chênh lệch, bảng ví (số dư đầu kỳ → cuối kỳ), tài sản/nợ/Net Worth; nút **In PDF** → "Save as PDF" |
 
 ### Chưa làm (GĐ nâng cao theo SRS)
 Settings/hồ sơ (UC-02), tỷ giá tham chiếu & quy đổi ngoại tệ (BR-13/BR-15), mục tiêu tiết kiệm (UC-09), giao dịch định kỳ (UC-07), báo cáo nâng cao (UC-11), xuất CSV/Excel (UC-13).
@@ -63,13 +65,13 @@ npm run dev
 | `npm start` | Chạy bản build |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm test` | Unit test nghiệp vụ (parser, cập nhật số dư, chuyển khoản + phí, hạn mức thẻ, sửa/xóa) |
+| `npm test` | Unit test nghiệp vụ (parser, cập nhật số dư, chuyển khoản + phí, hạn mức thẻ, sửa/xóa, khoá sổ) |
 
 ### Test nghiệp vụ
 ```bash
 npm test
 ```
-`scripts/test-transactions.ts` chạy các kịch bản trực tiếp trên DB test: Quick Parser, EXPENSE/INCOME, thẻ tín dụng + hạn mức (BR-12), chuyển khoản + phí tách giao dịch (BR-04), sửa giao dịch đảo hiệu ứng, xóa mềm & khôi phục số dư.
+`scripts/test-transactions.ts` chạy các kịch bản trực tiếp trên DB test: Quick Parser, EXPENSE/INCOME, thẻ tín dụng + hạn mức (BR-12), chuyển khoản + phí tách giao dịch (BR-04), sửa giao dịch đảo hiệu ứng, xóa mềm & khôi phục số dư, khoá sổ (chặn sửa/xoá kỳ đã đóng, số dư đầu/cuối kỳ).
 
 ### Helper dev
 ```bash

@@ -2,6 +2,19 @@
 
 Tất cả thay đổi đáng chú ý của dự án Money Tracker.
 
+## [0.3.0] — 07/09/2026
+
+### Added — GĐ3: Khoá sổ + Báo cáo thu/chi PDF
+- Khoá sổ theo tháng (`/bookkeeping`): đóng/mở khoá kỳ, kỳ đã đóng **chặn tạo/sửa/xoá giao dịch** (giống kế toán), snapshot **số dư đầu/cuối kỳ mỗi ví** + tổng thu/chi (`book_closures` + `book_closure_snapshots`).
+- Báo cáo thu/chi theo kỳ (`/reports`): tổng thu/chi/chênh lệch, bảng ví (số dư đầu kỳ, thu, chi, số dư cuối kỳ), tổng tài sản/nợ/Net Worth; chuyển kỳ ◀▶, nút **In PDF** (`window.print()` + CSS `@media print`).
+- Cửa khẩu tập trung: guard `assertBookOpen` trong `createTransaction`/`updateTransaction`/`deleteTransaction` (áp dụng cả Quick Add, Template, Chuyển khoản).
+
+### Changed
+- Tách `applyDelta`/`isLiability` sang `lib/effects.ts` để tránh import vòng `lib/book.ts ↔ lib/transactions.ts`.
+
+### Tests
+- `npm test` thêm kịch bản khoá sổ: số dư đầu/cuối kỳ tính đúng, chặn tạo/sửa/xoá kỳ đã đóng, kỳ hiện tại vẫn ghi được, mở khoá → sửa lại được.
+
 ## [0.2.0] — 07/09/2026
 
 ### Added — GĐ2: Hoàn thiện CRUD (sửa + xóa mềm/khôi phục)

@@ -239,7 +239,7 @@ Khi sẵn sàng bắt tay vào code, xác nhận đã có:
 
 ---
 
-## 10. TRẠNG THÁI TRIỂN KHAI (cập nhật 07/09/2026 — app v0.2.0)
+## 10. TRẠNG THÁI TRIỂN KHAI (cập nhật 07/09/2026 — app v0.3.0)
 
 > Mục này ghi nhận tiến độ thực tế của code so với kế hoạch. Các giai đoạn chưa đánh dấu hoàn tất = chưa triển khai.
 
@@ -254,12 +254,14 @@ Khác đề xuất ở [mục 8](#8-các-quyết-định-cần-chốt) một đi
 | **GĐ 0** — Kiến trúc & khởi tạo | ✅ Hoàn tất | Repo Git, `.gitignore`, CI GitHub Actions (lint/typecheck/test/build + Postgres service), Prisma schema + migrations, env mẫu. *Không làm OpenAPI spec (→ Server Actions).* |
 | **GĐ 1** — Cốt lõi MVP | ✅ Hoàn tất | Auth (UC-01), Danh mục CRUD (UC-03), Ví + chuyển khoản + thẻ tín dụng (UC-04, BR-04/BR-12), Giao dịch + lọc (UC-05/UC-12), Quick Parser + Template (UC-06), Ngân sách + cảnh báo (UC-08, BR-06), Dashboard Net Worth + Pie chart (UC-10). |
 | **GĐ 2 (kế hoạch) — Nâng cao** | ⏳ Chưa làm | Goals (UC-09), Recurring (UC-07), Đa tiền tệ/tỷ giá + Settings tỷ giá tham chiếu (UC-04b, BR-13/BR-15), Hồ sơ/Settings (UC-02), Reports nâng cao (UC-11), Export CSV/Excel (UC-13). |
+| **GĐ 2b — Khoá sổ + Báo cáo kỳ (mới)** | ✅ Hoàn tất (app v0.3.0) | Ngoài SRS nhưng theo yêu cầu vận hành: khoá sổ theo tháng, kỳ đã đóng chặn sửa/xoá, snapshot số dư đầu/cuối kỳ mỗi ví; báo cáo thu/chi kỳ + in PDF (`/reports`). |
 | **GĐ 3** — Phân tích & UX | ⏳ Chưa bắt đầu | — |
 | **GĐ 4** — Kiểm thử, bảo mật & deploy | ⏳ Chưa bắt đầu | CI đã sẵn sàng (chạy mỗi push). |
 | **GĐ 5** — Hardening & mở rộng | ⏳ Chưa bắt đầu | — |
 
 ### Lưu ý điều chỉnh so với kế hoạch
 - Đã triển khai thêm **"GĐ2-CRUD"** (nằm ngoài thứ tự SRS, là phần lõi còn thiếu của GĐ1): sửa giao dịch (đảo hiệu ứng cũ → áp hiệu ứng mới trong `$transaction`), sửa danh mục/ví/ngân sách/template, xóa mềm ví có ràng buộc (BR-10) + khôi phục.
+- Đã triển khai thêm **"GĐ2b — Khoá sổ & Báo cáo kỳ"** (theo yêu cầu vận hành, ngoài SRS): khoá sổ theo tháng (`/bookkeeping`, bảng `book_closures` + `book_closure_snapshots`), guard `assertBookOpen` chặn tạo/sửa/xoá giao dịch kỳ đã đóng; báo cáo thu/chi kỳ `/reports` tính số dư đầu/cuối kỳ từng ví + tổng thu/chi + Net Worth, in PDF bằng `window.print()` + CSS `@media print`.
 - Schema đã có sẵn `users.currency`, bảng `goals`, `recurring_transactions` cho các giai đoạn sau. Hiện tại Net Worth tính theo tiền gốc (mặc định VND) — **chưa có** UI Settings tỷ giá tham chiếu (BR-15).
 
 ---
