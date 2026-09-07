@@ -16,10 +16,16 @@ export const getCategories = cache(async () => {
 
 export const getWallets = cache(async () => {
   const user = await requireUser();
-  return db.wallet.findMany({
+  const wallets = await db.wallet.findMany({
     where: { userId: user.id, deletedAt: null },
     orderBy: [{ isArchived: "asc" }, { createdAt: "asc" }],
   });
+  // Decimal -> number để truyền xuống Client Components
+  return wallets.map((w) => ({
+    ...w,
+    balance: Number(w.balance),
+    creditLimit: w.creditLimit === null ? null : Number(w.creditLimit),
+  }));
 });
 
 export type TransactionFilters = {
@@ -73,7 +79,16 @@ export const getTransactions = cache(
       db.transaction.count({ where }),
     ]);
 
-    return { transactions, total };
+    return {
+      transactions: transactions.map((t) => ({
+        ...t,
+        amount: Number(t.amount),
+        amountIn: t.amountIn === null ? null : Number(t.amountIn),
+        exchangeRate: t.exchangeRate === null ? null : Number(t.exchangeRate),
+        fee: Number(t.fee),
+      })),
+      total,
+    };
   }
 );
 
@@ -117,7 +132,8 @@ export const getBudgets = cache(async () => {
       const spent = budget.categoryId
         ? (spentByCategory.get(budget.categoryId) ?? 0)
         : totalSpent;
-      return { ...budget, spent, percent: budget.amount ? (spent / Number(budget.amount)) * 100 : 0 };
+      const amount = Number(budget.amount);
+      return { ...budget, amount, spent, percent: amount ? (spent / amount) * 100 : 0 };
     }),
     totalSpent,
   };
@@ -125,11 +141,12 @@ export const getBudgets = cache(async () => {
 
 export const getTemplates = cache(async () => {
   const user = await requireUser();
-  return db.template.findMany({
+  const templates = await db.template.findMany({
     where: { userId: user.id },
     include: { category: { select: { id: true, name: true, icon: true, color: true, type: true } } },
     orderBy: { sortOrder: "asc" },
   });
+  return templates.map((t) => ({ ...t, amount: Number(t.amount) }));
 });
 
 export const getDashboardData = cache(async () => {
@@ -208,7 +225,11 @@ export const getDashboardData = cache(async () => {
 
   return {
     user,
-    wallets,
+    wallets: wallets.map((w) => ({
+      ...w,
+      balance: Number(w.balance),
+      creditLimit: w.creditLimit === null ? null : Number(w.creditLimit),
+    })),
     categories,
     totalAsset,
     totalLiability,
@@ -217,7 +238,17 @@ export const getDashboardData = cache(async () => {
     monthExpense,
     monthBalance: monthIncome - monthExpense,
     expensePie,
-    recent,
-    monthTransactions: transactions,
+    recent: recent.map((t) => ({
+      ...t,
+      amount: Number(t.amount),
+      amountIn: t.amountIn === null ? null : Number(t.amountIn),
+      fee: Number(t.fee),
+    })),
+    monthTransactions: transactions.map((t) => ({
+      ...t,
+      amount: Number(t.amount),
+      amountIn: t.amountIn === null ? null : Number(t.amountIn),
+      fee: Number(t.fee),
+    })),
   };
 });

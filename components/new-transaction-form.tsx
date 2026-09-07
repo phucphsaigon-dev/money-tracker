@@ -7,11 +7,16 @@ import { createTransactionAction } from "@/actions/transactions";
 import { parseQuickInput } from "@/lib/parser";
 import type { Category, Wallet } from "@/generated/prisma/client";
 
+type ClientWallet = Omit<Wallet, "balance" | "creditLimit"> & {
+  balance: number;
+  creditLimit: number | null;
+};
+
 export function NewTransactionForm({
   wallets,
   categories,
 }: {
-  wallets: Wallet[];
+  wallets: ClientWallet[];
   categories: Category[];
 }) {
   const [type, setType] = useState<"INCOME" | "EXPENSE">("EXPENSE");

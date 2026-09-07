@@ -7,7 +7,7 @@ import {
   deleteTemplate,
   applyTemplate,
 } from "@/actions/templates";
-import type { Category, Wallet } from "@/generated/prisma/client";
+import type { Category } from "@/generated/prisma/client";
 
 type ActionState = { error?: string; success?: boolean } | null;
 
@@ -109,7 +109,12 @@ export function ApplyTemplateButton({
   wallets,
 }: {
   id: string;
-  wallets: Wallet[];
+  wallets: Array<{
+    id: string;
+    name: string;
+    balance: number;
+    creditLimit: number | null;
+  }>;
 }) {
   const [result, setResult] = useState<ActionState>(null);
   const [picking, setPicking] = useState(false);
