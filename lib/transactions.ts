@@ -197,11 +197,13 @@ export async function deleteTransaction(id: string, userId: string) {
     if (!wallet) throw new Error("Ví không tồn tại.");
 
     const isSourceLiability = isLiability(wallet);
+    const isTransfer = transaction.type === "TRANSFER";
+    const fee = isTransfer ? Number(transaction.fee) : 0;
     const sourceEffect = applyDelta(
       isSourceLiability,
       transaction.type === "INCOME"
         ? -Number(transaction.amount)
-        : Number(transaction.amount)
+        : Number(transaction.amount) + (isTransfer ? fee : 0)
     );
 
     await tx.wallet.update({
@@ -230,6 +232,97 @@ export async function deleteTransaction(id: string, userId: string) {
     await tx.transaction.update({
       where: { id },
       data: { deletedAt: new Date() },
+    });
+
+    return transaction;
+  });
+}
+
+export async function updateTransaction(
+  id: string,
+  userId: string,
+  input: {
+    type: "INCOME" | "EXPENSE";
+    amount: number;
+    walletId: string;
+    categoryId?: string | null;
+    date?: Date;
+    note?: string;
+  }
+) {
+  const amount = input.amount;
+  if (!amount || amount <= 0) throw new Error("Số tiền phải lớn hơn 0.");
+
+  return db.$transaction(async (tx) => {
+    const transaction = await tx.transaction.findFirst({
+      where: { id, userId, deletedAt: null },
+    });
+    if (!transaction) throw new Error("Giao dịch không tồn tại.");
+    if (transaction.type === "TRANSFER")
+      throw new Error("Chuyển khoản không sửa tại biểu mẫu này.");
+
+    const oldWallet = await tx.wallet.findFirst({
+      where: { id: transaction.walletId, userId, deletedAt: null },
+    });
+    if (!oldWallet) throw new Error("Ví của giao dịch không tồn tại.");
+
+    const newWallet = await tx.wallet.findFirst({
+      where: { id: input.walletId, userId, deletedAt: null },
+    });
+    if (!newWallet) throw new Error("Ví không tồn tại.");
+
+    // 1. Đảo ngược hiệu ứng cũ
+    const oldSourceEffect = applyDelta(
+      isLiability(oldWallet),
+      transaction.type === "INCOME"
+        ? Number(transaction.amount)
+        : -Number(transaction.amount)
+    );
+    await tx.wallet.update({
+      where: { id: oldWallet.id },
+      data: { balance: Number(oldWallet.balance) - oldSourceEffect },
+    });
+
+    // 2. Áp dụng hiệu ứng mới (đọc lại số dư mới nhất đã undo)
+    const currentBalance = (
+      await tx.wallet.findUnique({ where: { id: newWallet.id } })
+    )!.balance;
+    const newSourceEffect = applyDelta(
+      isLiability(newWallet),
+      input.type === "INCOME" ? amount : -amount
+    );
+
+    if (
+      isLiability(newWallet) &&
+      input.type === "EXPENSE" &&
+      newWallet.creditLimit !== null
+    ) {
+      const newDebt = Number(currentBalance) + newSourceEffect;
+      if (newDebt > Number(newWallet.creditLimit)) {
+        throw new Error("Giao dịch vượt quá hạn mức thẻ tín dụng.");
+      }
+    }
+
+    await tx.wallet.update({
+      where: { id: newWallet.id },
+      data: { balance: Number(currentBalance) + newSourceEffect },
+    });
+
+    // 3. Cập nhật bản ghi
+    await tx.transaction.update({
+      where: { id },
+      data: {
+        type: input.type,
+        amount,
+        walletId: input.walletId,
+        categoryId: input.categoryId ?? null,
+        date: input.date ?? transaction.date,
+        note: input.note ?? null,
+        toWalletId: null,
+        amountIn: null,
+        exchangeRate: null,
+        fee: 0,
+      },
     });
 
     return transaction;

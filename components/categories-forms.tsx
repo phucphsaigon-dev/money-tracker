@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
-import { createCategory, deleteCategory } from "@/actions/categories";
+import { createCategory, deleteCategory, updateCategory } from "@/actions/categories";
 
 export function CreateCategoryForm() {
   const [state, formAction, pending] = useActionState(createCategory, null);
@@ -54,6 +54,78 @@ export function CreateCategoryForm() {
         <span className="text-xs text-emerald-600">Đã thêm!</span>
       )}
     </form>
+  );
+}
+
+export function CategoryRowActions({
+  category,
+}: {
+  category: { id: string; name: string; icon: string | null; color: string | null; isDefault: boolean };
+}) {
+  const [editing, setEditing] = useState(false);
+  const [state, formAction, pending] = useActionState(updateCategory, null);
+
+  if (editing) {
+    return (
+      <form action={formAction} className="flex w-full flex-col gap-2">
+        <input type="hidden" name="id" value={category.id} />
+        <input
+          name="name"
+          required
+          defaultValue={category.name}
+          className="rounded-lg border border-zinc-200 px-2 py-1 text-sm outline-none focus:border-zinc-400"
+        />
+        <div className="flex gap-2">
+          <input
+            name="icon"
+            defaultValue={category.icon ?? ""}
+            placeholder="Icon"
+            className="w-14 rounded-lg border border-zinc-200 px-1.5 py-1 text-center text-sm outline-none focus:border-zinc-400"
+          />
+          <input
+            name="color"
+            type="color"
+            defaultValue={category.color ?? "#3b82f6"}
+            className="h-8 w-10 rounded border border-zinc-200"
+          />
+        </div>
+        {state?.error && (
+          <span className="text-xs text-red-500">{state.error}</span>
+        )}
+        <div className="flex gap-2">
+          <button
+            type="submit"
+            disabled={pending}
+            className="flex-1 rounded-lg bg-zinc-900 px-2 py-1 text-xs font-medium text-white transition hover:bg-zinc-700 disabled:opacity-50"
+          >
+            {pending ? "..." : "Lưu"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setEditing(false);
+            }}
+            className="rounded-lg border border-zinc-200 px-2 py-1 text-xs text-zinc-500"
+          >
+            Hủy
+          </button>
+        </div>
+      </form>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-1">
+      <button
+        type="button"
+        onClick={() => setEditing(true)}
+        className="rounded p-1 text-xs text-zinc-300 transition hover:bg-zinc-100 hover:text-zinc-600"
+        title="Sửa"
+      >
+        ✏️
+      </button>
+      {!category.isDefault && <DeleteCategoryButton id={category.id} />}
+    </div>
   );
 }
 

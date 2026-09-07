@@ -33,6 +33,45 @@ export async function createCategory(prevState: unknown, formData: FormData) {
   return { success: true };
 }
 
+export async function updateCategory(prevState: unknown, formData: FormData) {
+  const user = await requireUser();
+  const id = (formData.get("id") as string) || "";
+  const name = (formData.get("name") as string || "").trim();
+  const icon = formData.get("icon") as string;
+  const color = formData.get("color") as string;
+
+  if (!name) return { error: "Tên danh mục không được để trống." };
+
+  const category = await db.category.findFirst({
+    where: { id, userId: user.id, deletedAt: null },
+  });
+  if (!category) return { error: "Danh mục không tồn tại." };
+
+  const duplicate = await db.category.findFirst({
+    where: {
+      userId: user.id,
+      type: category.type,
+      name,
+      deletedAt: null,
+      id: { not: id },
+    },
+  });
+  if (duplicate) return { error: "Danh mục này đã tồn tại." };
+
+  await db.category.updateMany({
+    where: { id, userId: user.id, deletedAt: null },
+    data: {
+      name,
+      icon: icon || null,
+      color: color || null,
+    },
+  });
+
+  revalidatePath("/categories");
+  revalidatePath("/transactions");
+  return { success: true };
+}
+
 // BR-07: Xóa danh mục -> gán giao dịch cũ về danh mục "Khác"
 export async function deleteCategory(prevState: unknown, formData: FormData) {
   const user = await requireUser();

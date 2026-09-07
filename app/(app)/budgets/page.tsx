@@ -1,6 +1,6 @@
 import { getBudgets, getCategories } from "@/lib/data";
 import { formatCurrency } from "@/lib/format";
-import { CreateBudgetForm, DeleteBudgetButton } from "@/components/budget-forms";
+import { CreateBudgetForm, DeleteBudgetButton, EditBudgetButton } from "@/components/budget-forms";
 
 export const metadata = { title: "Ngân sách" };
 
@@ -52,6 +52,7 @@ export default async function BudgetsPage() {
                     </span>{" "}
                     / {formatCurrency(Number(budget.amount))}
                   </span>
+                  <EditBudgetButton budget={budget} categories={categories} />
                   <DeleteBudgetButton id={budget.id} />
                 </div>
               </div>

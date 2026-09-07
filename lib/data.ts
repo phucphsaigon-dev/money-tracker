@@ -92,6 +92,26 @@ export const getTransactions = cache(
   }
 );
 
+export const getTransaction = cache(async (id: string) => {
+  const user = await requireUser();
+  const transaction = await db.transaction.findFirst({
+    where: { id, userId: user.id, deletedAt: null },
+    include: {
+      category: { select: { id: true, name: true, icon: true, color: true, type: true } },
+      wallet: { select: { id: true, name: true, currency: true } },
+      toWallet: { select: { id: true, name: true, currency: true } },
+    },
+  });
+  if (!transaction) return null;
+  return {
+    ...transaction,
+    amount: Number(transaction.amount),
+    amountIn: transaction.amountIn === null ? null : Number(transaction.amountIn),
+    exchangeRate: transaction.exchangeRate === null ? null : Number(transaction.exchangeRate),
+    fee: Number(transaction.fee),
+  };
+});
+
 export const getBudgets = cache(async () => {
   const user = await requireUser();
 

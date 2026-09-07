@@ -36,6 +36,35 @@ export async function createTemplate(prevState: unknown, formData: FormData) {
   return { success: true };
 }
 
+export async function updateTemplate(prevState: unknown, formData: FormData) {
+  const user = await requireUser();
+  const id = (formData.get("id") as string) || "";
+  const name = (formData.get("name") as string || "").trim();
+  const amount = Number(formData.get("amount")) || 0;
+  const categoryId = (formData.get("categoryId") as string) || null;
+  const note = (formData.get("note") as string) || "";
+
+  if (!name) return { error: "Tên mẫu không được để trống." };
+
+  const template = await db.template.findFirst({
+    where: { id, userId: user.id },
+  });
+  if (!template) return { error: "Mẫu không tồn tại." };
+
+  await db.template.updateMany({
+    where: { id, userId: user.id },
+    data: {
+      name: name.slice(0, 50),
+      amount,
+      categoryId: categoryId || null,
+      note: note || null,
+    },
+  });
+
+  revalidatePath("/templates");
+  return { success: true };
+}
+
 export async function deleteTemplate(prevState: unknown, formData: FormData) {
   const user = await requireUser();
   const id = (formData.get("id") as string) || "";

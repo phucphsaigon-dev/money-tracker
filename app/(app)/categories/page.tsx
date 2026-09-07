@@ -1,5 +1,5 @@
 import { getCategories } from "@/lib/data";
-import { CreateCategoryForm, DeleteCategoryButton } from "@/components/categories-forms";
+import { CreateCategoryForm, CategoryRowActions } from "@/components/categories-forms";
 
 export const metadata = { title: "Danh mục" };
 
@@ -29,11 +29,7 @@ export default async function CategoriesPage() {
               <span className="flex-1 text-sm font-medium text-zinc-800">
                 {c.name}
               </span>
-              {c.isDefault ? (
-                <span className="text-xs text-zinc-300">mặc định</span>
-              ) : (
-                <DeleteCategoryButton id={c.id} />
-              )}
+              <CategoryRowActions category={c} />
             </div>
           ))}
           {expenseCategories.length === 0 && (
@@ -56,11 +52,7 @@ export default async function CategoriesPage() {
               <span className="flex-1 text-sm font-medium text-zinc-800">
                 {c.name}
               </span>
-              {c.isDefault ? (
-                <span className="text-xs text-zinc-300">mặc định</span>
-              ) : (
-                <DeleteCategoryButton id={c.id} />
-              )}
+              <CategoryRowActions category={c} />
             </div>
           ))}
           {incomeCategories.length === 0 && (

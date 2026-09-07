@@ -160,6 +160,15 @@ export default async function TransactionsPage({
                     <p className="text-xs text-zinc-400">+ phí {formatCurrency(t.fee)}</p>
                   )}
                 </div>
+                {t.type !== "TRANSFER" && (
+                  <Link
+                    href={`/transactions/${t.id}/edit`}
+                    className="rounded p-1 text-xs text-zinc-300 transition hover:bg-zinc-100 hover:text-zinc-600"
+                    title="Sửa"
+                  >
+                    ✏️
+                  </Link>
+                )}
                 <DeleteTransactionButton id={t.id} />
               </li>
             );

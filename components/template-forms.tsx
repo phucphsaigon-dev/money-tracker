@@ -6,6 +6,7 @@ import {
   createTemplate,
   deleteTemplate,
   applyTemplate,
+  updateTemplate,
 } from "@/actions/templates";
 import type { Category } from "@/generated/prisma/client";
 
@@ -85,6 +86,96 @@ export function CreateTemplateForm({
         <span className="text-xs text-red-500">{state.error}</span>
       )}
     </form>
+  );
+}
+
+export function EditTemplateButton({
+  template,
+  categories,
+}: {
+  template: {
+    id: string;
+    name: string;
+    amount: number;
+    categoryId: string | null;
+    note: string | null;
+  };
+  categories: Category[];
+}) {
+  const [editing, setEditing] = useState(false);
+  const [state, formAction, pending] = useActionState(updateTemplate, null);
+
+  if (editing) {
+    return (
+      <form action={formAction} className="flex flex-col gap-2">
+        <input type="hidden" name="id" value={template.id} />
+        <input
+          name="name"
+          required
+          defaultValue={template.name}
+          placeholder="Tên mẫu"
+          className="rounded-lg border border-zinc-200 px-2 py-1 text-sm outline-none focus:border-zinc-400"
+        />
+        <div className="flex gap-2">
+          <input
+            name="amount"
+            type="number"
+            min="0"
+            defaultValue={template.amount > 0 ? template.amount : ""}
+            placeholder="Số tiền"
+            className="w-28 rounded-lg border border-zinc-200 px-2 py-1 text-sm outline-none focus:border-zinc-400"
+          />
+          <select
+            name="categoryId"
+            defaultValue={template.categoryId ?? ""}
+            className="flex-1 rounded-lg border border-zinc-200 px-2 py-1 text-sm outline-none focus:border-zinc-400"
+          >
+            <option value="">-- Chưa chọn --</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.icon} {c.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <input
+          name="note"
+          defaultValue={template.note ?? ""}
+          placeholder="Ghi chú mặc định"
+          className="rounded-lg border border-zinc-200 px-2 py-1 text-sm outline-none focus:border-zinc-400"
+        />
+        {state?.error && (
+          <span className="text-xs text-red-500">{state.error}</span>
+        )}
+        <div className="flex gap-2">
+          <button
+            type="submit"
+            disabled={pending}
+            className="flex-1 rounded-lg bg-zinc-900 px-2 py-1 text-xs font-medium text-white transition hover:bg-zinc-700 disabled:opacity-50"
+          >
+            {pending ? "..." : "Lưu"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setEditing(false)}
+            className="rounded-lg border border-zinc-200 px-2 py-1 text-xs text-zinc-500"
+          >
+            Hủy
+          </button>
+        </div>
+      </form>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => setEditing(true)}
+      className="rounded p-1 text-xs text-zinc-300 transition hover:bg-zinc-100 hover:text-zinc-600"
+      title="Sửa"
+    >
+      ✏️
+    </button>
   );
 }
 

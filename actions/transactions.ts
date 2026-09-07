@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { createTransaction, deleteTransaction } from "@/lib/transactions";
+import { createTransaction, deleteTransaction, updateTransaction } from "@/lib/transactions";
 import { parseQuickInput } from "@/lib/parser";
 
 export async function createTransactionAction(
@@ -118,6 +118,47 @@ export async function createTransferAction(
   revalidatePath("/wallets");
   revalidatePath("/dashboard");
   revalidatePath("/transactions");
+  return { success: true };
+}
+
+export async function updateTransactionAction(
+  prevState: unknown,
+  formData: FormData
+) {
+  const user = await requireUser();
+  const id = (formData.get("id") as string) || "";
+  if (!id) return { error: "Thiếu ID giao dịch." };
+
+  const type = (formData.get("type") as "INCOME" | "EXPENSE") || "EXPENSE";
+  const walletId = (formData.get("walletId") as string) || "";
+  const amountRaw = (formData.get("amount") as string) || "";
+  const categoryId = (formData.get("categoryId") as string) || null;
+  const date = (formData.get("date") as string) || "";
+  const note = (formData.get("note") as string) || "";
+
+  const amount = Number(amountRaw.replace(/\./g, ""));
+
+  try {
+    await updateTransaction(id, user.id, {
+      type,
+      amount,
+      walletId,
+      categoryId,
+      date: date ? new Date(date) : undefined,
+      note: note.trim() || undefined,
+    });
+  } catch (error) {
+    return {
+      error:
+        error instanceof Error
+          ? error.message
+          : "Có lỗi khi sửa giao dịch.",
+    };
+  }
+
+  revalidatePath("/dashboard");
+  revalidatePath("/transactions");
+  revalidatePath("/wallets");
   return { success: true };
 }
 

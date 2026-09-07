@@ -2,7 +2,7 @@ import "dotenv/config";
 import bcrypt from "bcryptjs";
 
 import { db } from "../lib/db";
-import { createTransaction, deleteTransaction } from "../lib/transactions";
+import { createTransaction, deleteTransaction, updateTransaction } from "../lib/transactions";
 import { parseQuickInput, parseQuickAmount, suggestCategory } from "../lib/parser";
 
 async function main() {
@@ -148,6 +148,92 @@ async function main() {
   const activeTxs = await db.transaction.count({ where: { userId: user.id, deletedAt: null } });
   const deletedTxs = await db.transaction.count({ where: { userId: user.id, deletedAt: { not: null } } });
   console.log("active txs:", activeTxs, "soft-deleted:", deletedTxs);
+
+  // 10. Xóa TRANSFER - phải hoàn lại đủ tiền + phí
+  console.log("== DELETE TRANSFER ==");
+  const transferTx = await db.transaction.findFirst({
+    where: { userId: user.id, type: "TRANSFER", deletedAt: null },
+  });
+  await deleteTransaction(transferTx!.id, user.id);
+  w = await db.wallet.findFirst({ where: { id: walletCash.id } });
+  const wb2 = await db.wallet.findFirst({ where: { id: walletBank.id } });
+  const expectedAfterDeleteTransfer = 65_000 - 500_000 - 10_000 + 35_000 + 500_000 + 10_000;
+  console.assert(Number(w!.balance) === expectedAfterDeleteTransfer, `tiền mặt sau xóa chuyển = ${expectedAfterDeleteTransfer} | got ${w!.balance}`);
+  console.assert(Number(wb2!.balance) === 16_500_000 - 500_000, `ngân hàng sau xóa chuyển = ${16_500_000 - 500_000} | got ${wb2!.balance}`);
+  console.log("tiền mặt:", Number(w!.balance), "ngân hàng:", Number(wb2!.balance));
+
+  // 11. UPDATE: đảo hiệu ứng cũ -> áp hiệu ứng mới
+  console.log("== UPDATE ==");
+  const updUser = await db.user.create({
+    data: {
+      name: "Upd",
+      email: `upd-${Date.now()}@example.com`,
+      passwordHash: await bcrypt.hash("password123", 10),
+    },
+  });
+  const uCash = await db.wallet.create({
+    data: { userId: updUser.id, name: "Cash", walletType: "CASH", assetType: "ASSET", currency: "VND", balance: 100_000 },
+  });
+  const uBank = await db.wallet.create({
+    data: { userId: updUser.id, name: "Bank", walletType: "BANK", assetType: "ASSET", currency: "VND", balance: 50_000 },
+  });
+  const uCard = await db.wallet.create({
+    data: { userId: updUser.id, name: "Visa", walletType: "CREDIT_CARD", assetType: "LIABILITY", currency: "VND", balance: 0, creditLimit: 5_000_000 },
+  });
+  const uCat = await db.category.create({
+    data: { userId: updUser.id, name: "Ăn uống", type: "EXPENSE", icon: "🍜", color: "#ef4444" },
+  });
+
+  // 11a. EXPENSE 30k tiền mặt -> 70k
+  const uTx = await createTransaction({
+    userId: updUser.id, type: "EXPENSE", amount: 30_000, walletId: uCash.id, categoryId: uCat.id,
+  });
+  // Sửa -> INCOME 10k vào bank (đổi loại + đổi ví)
+  await updateTransaction(uTx.id, updUser.id, {
+    type: "INCOME", amount: 10_000, walletId: uBank.id,
+  });
+  let uc = await db.wallet.findFirst({ where: { id: uCash.id } });
+  let ub = await db.wallet.findFirst({ where: { id: uBank.id } });
+  console.assert(Number(uc!.balance) === 100_000, `update đổi ví: cash về 100k | got ${uc!.balance}`);
+  console.assert(Number(ub!.balance) === 60_000, `update đổi ví: bank 60k | got ${ub!.balance}`);
+  const uTxRow = await db.transaction.findUnique({ where: { id: uTx.id } });
+  console.assert(uTxRow!.type === "INCOME" && Number(uTxRow!.amount) === 10_000, `update ghi lại type/amount | got ${uTxRow!.type}/${uTxRow!.amount}`);
+  console.log("đổi EXPENSE->INCOME/đổi ví: cash", Number(uc!.balance), "bank", Number(ub!.balance));
+
+  // 11b. Sửa lại -> EXPENSE 30k về tiền mặt (cùng ví)
+  await updateTransaction(uTx.id, updUser.id, {
+    type: "EXPENSE", amount: 30_000, walletId: uCash.id,
+  });
+  uc = await db.wallet.findFirst({ where: { id: uCash.id } });
+  ub = await db.wallet.findFirst({ where: { id: uBank.id } });
+  console.assert(Number(uc!.balance) === 70_000, `update cùng ví: cash 70k | got ${uc!.balance}`);
+  console.assert(Number(ub!.balance) === 50_000, `update cùng ví: bank về 50k | got ${ub!.balance}`);
+  console.log("đổi lại EXPENSE tiền mặt: cash", Number(uc!.balance), "bank", Number(ub!.balance));
+
+  // 11c. Thẻ tín dụng: chi 2tr -> sửa còn 1tr (dư nợ 1tr)
+  const uCardTx = await createTransaction({
+    userId: updUser.id, type: "EXPENSE", amount: 2_000_000, walletId: uCard.id,
+  });
+  await updateTransaction(uCardTx.id, updUser.id, {
+    type: "EXPENSE", amount: 1_000_000, walletId: uCard.id,
+  });
+  const uwc = await db.wallet.findFirst({ where: { id: uCard.id } });
+  console.assert(Number(uwc!.balance) === 1_000_000, `update thẻ tín dụng: dư nợ 1tr | got ${uwc!.balance}`);
+  console.log("thẻ tín dụng đổi số tiền: dư nợ", Number(uwc!.balance));
+
+  // 11d. Sửa vượt hạn mức bị chặn
+  let updErr = "";
+  try {
+    await updateTransaction(uCardTx.id, updUser.id, {
+      type: "EXPENSE", amount: 6_000_000, walletId: uCard.id,
+    });
+  } catch (e: unknown) {
+    updErr = e instanceof Error ? e.message : String(e);
+  }
+  console.assert(updErr.includes("hạn mức"), `chặn sửa vượt hạn mức | got "${updErr}"`);
+  console.log("vượt hạn mức =>", updErr);
+
+  await db.user.delete({ where: { id: updUser.id } });
 
   // Cleanup
   await db.user.deleteMany({ where: { id: user.id } });

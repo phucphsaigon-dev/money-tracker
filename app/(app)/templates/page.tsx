@@ -4,6 +4,7 @@ import {
   CreateTemplateForm,
   DeleteTemplateButton,
   ApplyTemplateButton,
+  EditTemplateButton,
 } from "@/components/template-forms";
 
 export const metadata = { title: "Mẫu nhanh" };
@@ -44,7 +45,10 @@ export default async function TemplatesPage() {
                     {Number(t.amount) > 0 ? formatCurrency(Number(t.amount)) : "Nhập số tiền nhanh"}
                   </p>
                 </div>
-                <DeleteTemplateButton id={t.id} />
+                <div className="flex items-center gap-1">
+                  <EditTemplateButton template={t} categories={categories} />
+                  <DeleteTemplateButton id={t.id} />
+                </div>
               </div>
               <div className="mt-3">
                 <ApplyTemplateButton id={t.id} wallets={wallets} />

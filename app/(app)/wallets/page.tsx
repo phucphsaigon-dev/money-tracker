@@ -2,7 +2,7 @@ import { getWallets } from "@/lib/data";
 import { formatCurrency } from "@/lib/format";
 import {
   CreateWalletForm,
-  ArchiveWalletButton,
+  WalletActions,
 } from "@/components/wallets-forms";
 import { TransferForm } from "@/components/transfer-form";
 
@@ -47,7 +47,7 @@ export default async function WalletsPage() {
                   • {w.currency}
                 </p>
               </div>
-              {!w.isArchived && <ArchiveWalletButton id={w.id} />}
+              <WalletActions wallet={w} />
             </div>
             <p
               className={`mt-3 text-xl font-bold ${

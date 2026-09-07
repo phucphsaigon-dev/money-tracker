@@ -25,6 +25,28 @@ export async function createBudget(prevState: unknown, formData: FormData) {
   return { success: true };
 }
 
+export async function updateBudget(prevState: unknown, formData: FormData) {
+  const user = await requireUser();
+  const id = (formData.get("id") as string) || "";
+  const amount = Number(formData.get("amount")) || 0;
+  const categoryId = (formData.get("categoryId") as string) || null;
+
+  if (!amount || amount <= 0) return { error: "Hạn mức phải lớn hơn 0." };
+
+  const budget = await db.budget.findFirst({
+    where: { id, userId: user.id, deletedAt: null },
+  });
+  if (!budget) return { error: "Ngân sách không tồn tại." };
+
+  await db.budget.updateMany({
+    where: { id, userId: user.id, deletedAt: null },
+    data: { amount, categoryId: categoryId || null },
+  });
+
+  revalidatePath("/budgets");
+  return { success: true };
+}
+
 export async function deleteBudget(
   prevState: unknown,
   formData: FormData
