@@ -1,4 +1,6 @@
 import { db } from "@/lib/db";
+import { assertBookOpen } from "@/lib/book";
+import { applyDelta, isLiability } from "@/lib/effects";
 
 export type TransactionType = "INCOME" | "EXPENSE" | "TRANSFER";
 
@@ -17,18 +19,8 @@ export type CreateTransactionInput = {
 };
 
 /**
- * Tính hiệu ứng thay đổi số dư:
- * - ASSET wallet: balance là tài sản đang có (tăng với INCOME/TRANSFER vào, giảm với EXPENSE/TRANSFER ra)
- * - LIABILITY wallet (thẻ tín dụng): balance là dư nợ (tăng khi chi tiêu, giảm khi trả nợ)
+ * Tính hiệu ứng thay đổi số dư cho nguồn và ví nhận.
  */
-function applyDelta(isLiability: boolean, delta: number, decimalPlaces = 2) {
-  const factor = isLiability ? -1 : 1;
-  const value = Number(
-    (delta * factor).toFixed(decimalPlaces)
-  );
-  return value;
-}
-
 function computeEffects(
   input: CreateTransactionInput,
   isSourceLiability: boolean,
@@ -62,15 +54,13 @@ function computeEffects(
   };
 }
 
-function isLiability(wallet: { assetType: string }) {
-  return wallet.assetType === "LIABILITY";
-}
-
 export async function createTransaction(input: CreateTransactionInput) {
   const amount = input.amount;
   if (!amount || amount <= 0) {
     throw new Error("Số tiền phải lớn hơn 0.");
   }
+
+  await assertBookOpen(input.userId, input.date ?? new Date());
 
   return db.$transaction(async (tx) => {
     const wallet = await tx.wallet.findFirst({
@@ -190,6 +180,8 @@ export async function deleteTransaction(id: string, userId: string) {
     });
     if (!transaction) throw new Error("Giao dịch không tồn tại.");
 
+    await assertBookOpen(userId, transaction.date);
+
     // Đảo ngược hiệu ứng số dư
     const wallet = await tx.wallet.findFirst({
       where: { id: transaction.walletId, userId },
@@ -260,6 +252,10 @@ export async function updateTransaction(
     if (!transaction) throw new Error("Giao dịch không tồn tại.");
     if (transaction.type === "TRANSFER")
       throw new Error("Chuyển khoản không sửa tại biểu mẫu này.");
+
+    // Kỳ cũ và kỳ mới đều phải chưa khoá sổ
+    await assertBookOpen(userId, transaction.date);
+    await assertBookOpen(userId, input.date ?? transaction.date);
 
     const oldWallet = await tx.wallet.findFirst({
       where: { id: transaction.walletId, userId, deletedAt: null },

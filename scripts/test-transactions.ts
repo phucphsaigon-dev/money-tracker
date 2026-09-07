@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { db } from "../lib/db";
 import { createTransaction, deleteTransaction, updateTransaction } from "../lib/transactions";
 import { parseQuickInput, parseQuickAmount, suggestCategory } from "../lib/parser";
+import { closeBook, openBook, getClosure, computePeriodReport } from "../lib/book";
 
 async function main() {
   // 1. Parser
@@ -234,6 +235,106 @@ async function main() {
   console.log("vượt hạn mức =>", updErr);
 
   await db.user.delete({ where: { id: updUser.id } });
+
+  // 12. KHOÁ SỔ: chặn sửa/xoá kỳ cũ, tính số dư đầu/cuối, mở lại được
+  console.log("== BOOK CLOSING ==");
+  const bkUser = await db.user.create({
+    data: {
+      name: "Bk",
+      email: `bk-${Date.now()}@example.com`,
+      passwordHash: await bcrypt.hash("password123", 10),
+    },
+  });
+  const bCash = await db.wallet.create({
+    data: { userId: bkUser.id, name: "Cash", walletType: "CASH", assetType: "ASSET", currency: "VND", balance: 100_000 },
+  });
+  const bBank = await db.wallet.create({
+    data: { userId: bkUser.id, name: "Bank", walletType: "BANK", assetType: "ASSET", currency: "VND", balance: 500_000 },
+  });
+  const bCat = await db.category.create({
+    data: { userId: bkUser.id, name: "Ăn uống", type: "EXPENSE", icon: "🍜", color: "#ef4444" },
+  });
+  const now = new Date();
+  const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 15);
+  const curDate = new Date(now.getFullYear(), now.getMonth(), 5);
+  const prevTx = await createTransaction({
+    userId: bkUser.id, type: "EXPENSE", amount: 30_000, walletId: bCash.id, categoryId: bCat.id, date: prevDate,
+  });
+  await createTransaction({
+    userId: bkUser.id, type: "INCOME", amount: 100_000, walletId: bBank.id, date: prevDate,
+  });
+  await createTransaction({
+    userId: bkUser.id, type: "EXPENSE", amount: 50_000, walletId: bCash.id, categoryId: bCat.id, date: curDate,
+  });
+  const py = prevDate.getFullYear();
+  const pm = prevDate.getMonth() + 1;
+
+  // 12a. Báo cáo tháng trước: số dư đầu/cuối + tổng
+  const repPrev = await computePeriodReport(bkUser.id, py, pm);
+  const rCash = repPrev.wallets.find((w) => w.id === bCash.id)!;
+  const rBank = repPrev.wallets.find((w) => w.id === bBank.id)!;
+  console.assert(rCash.openingBalance === 100_000, `cash đầu kỳ = 100k | got ${rCash.openingBalance}`);
+  console.assert(rCash.closingBalance === 70_000, `cash cuối kỳ = 70k | got ${rCash.closingBalance}`);
+  console.assert(rBank.openingBalance === 500_000, `bank đầu kỳ = 500k | got ${rBank.openingBalance}`);
+  console.assert(rBank.closingBalance === 600_000, `bank cuối kỳ = 600k | got ${rBank.closingBalance}`);
+  console.assert(repPrev.totalIncome === 100_000, `thu kỳ = 100k | got ${repPrev.totalIncome}`);
+  console.assert(repPrev.totalExpense === 30_000, `chi kỳ = 30k | got ${repPrev.totalExpense}`);
+  console.assert(repPrev.closed === false, `kỳ chưa khoá | got ${repPrev.closed}`);
+  console.log("báo cáo tháng trước: cash", rCash.openingBalance, "->", rCash.closingBalance, "| thu", repPrev.totalIncome, "chi", repPrev.totalExpense);
+
+  // 12b. Khoá sổ tháng trước -> lưu snapshot
+  await closeBook(bkUser.id, py, pm);
+  const closure = await getClosure(bkUser.id, py, pm);
+  console.assert(!!closure, "closure tồn tại");
+  console.assert(Number(closure!.totalIncome) === 100_000 && Number(closure!.totalExpense) === 30_000, "closure lưu thu/chi");
+  const snapCash = closure!.snapshots.find((s) => s.walletId === bCash.id)!;
+  console.assert(Number(snapCash.openingBalance) === 100_000 && Number(snapCash.closingBalance) === 70_000, "snapshot cash 100k->70k");
+  console.log("đã khoá", `${pm}/${py}`);
+
+  // 12c. Chặn tạo/sửa/xoá giao dịch trong kỳ đã khoá
+  let bkErr = "";
+  try {
+    await createTransaction({
+      userId: bkUser.id, type: "EXPENSE", amount: 10_000, walletId: bCash.id, categoryId: bCat.id, date: prevDate,
+    });
+  } catch (e: unknown) {
+    bkErr = e instanceof Error ? e.message : String(e);
+  }
+  console.assert(bkErr.includes("đã khoá sổ"), `chặn tạo trong kỳ đã khoá | got "${bkErr}"`);
+  bkErr = "";
+  try {
+    await deleteTransaction(prevTx.id, bkUser.id);
+  } catch (e: unknown) {
+    bkErr = e instanceof Error ? e.message : String(e);
+  }
+  console.assert(bkErr.includes("đã khoá sổ"), `chặn xoá trong kỳ đã khoá | got "${bkErr}"`);
+  bkErr = "";
+  try {
+    await updateTransaction(prevTx.id, bkUser.id, {
+      type: "EXPENSE", amount: 20_000, walletId: bCash.id,
+    });
+  } catch (e: unknown) {
+    bkErr = e instanceof Error ? e.message : String(e);
+  }
+  console.assert(bkErr.includes("đã khoá sổ"), `chặn sửa trong kỳ đã khoá | got "${bkErr}"`);
+  console.log("kỳ đã khoá chặn tạo/sửa/xoá ✅");
+
+  // 12d. Kỳ hiện tại vẫn ghi được
+  await createTransaction({
+    userId: bkUser.id, type: "EXPENSE", amount: 20_000, walletId: bCash.id, categoryId: bCat.id, date: curDate,
+  });
+  console.log("kỳ hiện tại vẫn ghi được ✅");
+
+  // 12e. Mở khoá -> sửa/xoá lại được
+  await openBook(bkUser.id, py, pm);
+  const closureAfter = await getClosure(bkUser.id, py, pm);
+  console.assert(!closureAfter, "mở khoá xoá closure");
+  await updateTransaction(prevTx.id, bkUser.id, {
+    type: "EXPENSE", amount: 20_000, walletId: bCash.id,
+  });
+  console.log("mở khoá rồi sửa được ✅");
+
+  await db.user.delete({ where: { id: bkUser.id } });
 
   // Cleanup
   await db.user.deleteMany({ where: { id: user.id } });

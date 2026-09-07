@@ -10,6 +10,8 @@ const NAV_ITEMS = [
   { href: "/wallets", label: "Ví", icon: "👛" },
   { href: "/budgets", label: "Ngân sách", icon: "🎯" },
   { href: "/templates", label: "Mẫu nhanh", icon: "⚡" },
+  { href: "/reports", label: "Báo cáo", icon: "📄" },
+  { href: "/bookkeeping", label: "Khoá sổ", icon: "🔒" },
 ];
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {

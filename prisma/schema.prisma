@@ -71,6 +71,7 @@ model User {
   goals               Goal[]
   recurringTransactions RecurringTransaction[]
   templates           Template[]
+  bookClosures        BookClosure[]
 
   @@map("users")
 }
@@ -114,6 +115,7 @@ model Wallet {
   transactions        Transaction[] @relation("WalletTransactions")
   transferOutcomes    Transaction[] @relation("WalletTransferOutcome")
   recurringTransactions RecurringTransaction[]
+  closureSnapshots    BookClosureSnapshot[]
 
   @@index([userId])
   @@index([userId, isArchived])
@@ -214,4 +216,37 @@ model Template {
 
   @@index([userId])
   @@map("templates")
+}
+
+// ============ KHOÁ SỔ (Book Closing) ============
+
+model BookClosure {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  year        Int
+  month       Int
+  totalIncome Decimal  @default(0) @db.Decimal(15, 2)
+  totalExpense Decimal @default(0) @db.Decimal(15, 2)
+  closedAt    DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  snapshots BookClosureSnapshot[]
+
+  @@unique([userId, year, month])
+  @@index([userId, year])
+  @@map("book_closures")
+}
+
+model BookClosureSnapshot {
+  id             String   @id @default(cuid())
+  closureId      String
+  closure        BookClosure @relation(fields: [closureId], references: [id], onDelete: Cascade)
+  walletId       String
+  wallet         Wallet   @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  openingBalance Decimal  @db.Decimal(15, 2)
+  closingBalance Decimal  @db.Decimal(15, 2)
+
+  @@unique([closureId, walletId])
+  @@map("book_closure_snapshots")
 }

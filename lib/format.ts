@@ -23,3 +23,12 @@ export function formatMonth(date: Date | string) {
     year: "numeric",
   }).format(new Date(date));
 }
+
+export function formatMoney(amount: number, currency = "VND", fractionDigits = 0) {
+  return new Intl.NumberFormat("vi-VN", {
+    style: "currency",
+    currency,
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+  }).format(Number(amount) || 0);
+}
