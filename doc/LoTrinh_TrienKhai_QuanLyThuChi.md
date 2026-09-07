@@ -1,8 +1,11 @@
 # LỘ TRÌNH TRIỂN KHAI ỨNG DỤNG QUẢN LÝ THU CHI CÁ NHÂN
 
-**Phiên bản:** 1.0
+**Phiên bản:** 1.1
 **Ngày:** 07/09/2026
 **Căn cứ:** Tài liệu SRS/BRD v1.2 (`TaiLieu_PhanTich_NghiepVu_QuanLyThuChi.md`)
+
+> **Lịch sử chỉnh sửa:**
+> - **v1.1** - Thêm mục [10. Trạng thái triển khai](#10-trạng-thái-triển-khai) theo dõi tiến độ thực tế của code so với kế hoạch.
 
 ---
 
@@ -227,12 +230,37 @@ Trước khi bắt đầu GĐ 0, cần chốt các lựa chọn dưới đây (S
 
 Khi sẵn sàng bắt tay vào code, xác nhận đã có:
 
-- [ ] Chốt công nghệ (mục 8).
-- [ ] Chốt tên app, màu sắc thương hiệu cơ bản.
-- [ ] Repo Git khởi tạo, CI cấu hình.
-- [ ] Database schema migration #1 sẵn sàng.
-- [ ] OpenAPI spec cho GĐ 1 sẵn sàng.
-- [ ] Môi trường dev chạy local ổn định.
+- [x] Chốt công nghệ (mục 8).
+- [x] Chốt tên app, màu sắc thương hiệu cơ bản (Money Tracker).
+- [x] Repo Git khởi tạo, CI cấu hình.
+- [x] Database schema migration #1 sẵn sàng.
+- [ ] OpenAPI spec cho GĐ 1 sẵn sàng. *(Không thực hiện — dùng Server Actions, xem [mục 10](#10-trạng-thái-triển-khai).)*
+- [x] Môi trường dev chạy local ổn định.
+
+---
+
+## 10. TRẠNG THÁI TRIỂN KHAI (cập nhật 07/09/2026 — app v0.2.0)
+
+> Mục này ghi nhận tiến độ thực tế của code so với kế hoạch. Các giai đoạn chưa đánh dấu hoàn tất = chưa triển khai.
+
+### Công nghệ đã chốt & áp dụng
+**Next.js 16 (App Router + Server Actions) + TypeScript + Prisma 7 + PostgreSQL + JWT/bcrypt + Tailwind CSS 4 + GitHub Actions.**
+Khác đề xuất ở [mục 8](#8-các-quyết-định-cần-chốt) một điểm: dùng **Server Actions** thay cho REST API/OpenAPI spec — phù hợp app đơn người dùng, giảm boilerplate, toàn bộ logic nghiệp vụ đặt trong `lib/transactions.ts`.
+
+### Tiến độ theo giai đoạn
+
+| Giai đoạn | Trạng thái | Ghi chú |
+|---|---|---|
+| **GĐ 0** — Kiến trúc & khởi tạo | ✅ Hoàn tất | Repo Git, `.gitignore`, CI GitHub Actions (lint/typecheck/test/build + Postgres service), Prisma schema + migrations, env mẫu. *Không làm OpenAPI spec (→ Server Actions).* |
+| **GĐ 1** — Cốt lõi MVP | ✅ Hoàn tất | Auth (UC-01), Danh mục CRUD (UC-03), Ví + chuyển khoản + thẻ tín dụng (UC-04, BR-04/BR-12), Giao dịch + lọc (UC-05/UC-12), Quick Parser + Template (UC-06), Ngân sách + cảnh báo (UC-08, BR-06), Dashboard Net Worth + Pie chart (UC-10). |
+| **GĐ 2 (kế hoạch) — Nâng cao** | ⏳ Chưa làm | Goals (UC-09), Recurring (UC-07), Đa tiền tệ/tỷ giá + Settings tỷ giá tham chiếu (UC-04b, BR-13/BR-15), Hồ sơ/Settings (UC-02), Reports nâng cao (UC-11), Export CSV/Excel (UC-13). |
+| **GĐ 3** — Phân tích & UX | ⏳ Chưa bắt đầu | — |
+| **GĐ 4** — Kiểm thử, bảo mật & deploy | ⏳ Chưa bắt đầu | CI đã sẵn sàng (chạy mỗi push). |
+| **GĐ 5** — Hardening & mở rộng | ⏳ Chưa bắt đầu | — |
+
+### Lưu ý điều chỉnh so với kế hoạch
+- Đã triển khai thêm **"GĐ2-CRUD"** (nằm ngoài thứ tự SRS, là phần lõi còn thiếu của GĐ1): sửa giao dịch (đảo hiệu ứng cũ → áp hiệu ứng mới trong `$transaction`), sửa danh mục/ví/ngân sách/template, xóa mềm ví có ràng buộc (BR-10) + khôi phục.
+- Schema đã có sẵn `users.currency`, bảng `goals`, `recurring_transactions` cho các giai đoạn sau. Hiện tại Net Worth tính theo tiền gốc (mặc định VND) — **chưa có** UI Settings tỷ giá tham chiếu (BR-15).
 
 ---
 
