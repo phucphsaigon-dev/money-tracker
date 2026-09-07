@@ -22,25 +22,40 @@ const DEFAULT_INCOME_CATEGORIES = [
   { name: "Khác", icon: "📦", color: "#6b7280" },
 ];
 
+async function ensureCategories(
+  userId: string,
+  items: { name: string; icon: string; color: string }[],
+  type: "EXPENSE" | "INCOME"
+) {
+  const existing = await db.category.findMany({
+    where: { userId, type, deletedAt: null },
+    select: { name: true },
+  });
+  const existingNames = new Set(existing.map((c) => c.name));
+  const missing = items.filter((c) => !existingNames.has(c.name));
+  if (missing.length > 0) {
+    await db.category.createMany({
+      data: missing.map((c) => ({
+        ...c,
+        userId,
+        type,
+        isDefault: true,
+      })),
+    });
+  }
+}
+
 export async function createDefaultData(userId: string) {
-  const [expenseCategories, incomeCategories] = await Promise.all([
-    db.category.createMany({
-      data: DEFAULT_EXPENSE_CATEGORIES.map((c) => ({
-        ...c,
-        userId,
-        type: "EXPENSE",
-        isDefault: true,
-      })),
-    }),
-    db.category.createMany({
-      data: DEFAULT_INCOME_CATEGORIES.map((c) => ({
-        ...c,
-        userId,
-        type: "INCOME",
-        isDefault: true,
-      })),
-    }),
+  // Idempotent: chỉ tạo phần còn thiếu, không tạo trùng khi gọi lại
+  await Promise.all([
+    ensureCategories(userId, DEFAULT_EXPENSE_CATEGORIES, "EXPENSE"),
+    ensureCategories(userId, DEFAULT_INCOME_CATEGORIES, "INCOME"),
   ]);
+
+  const walletCount = await db.wallet.count({
+    where: { userId, deletedAt: null },
+  });
+  if (walletCount > 0) return null;
 
   const wallet = await db.wallet.create({
     data: {
@@ -53,5 +68,5 @@ export async function createDefaultData(userId: string) {
     },
   });
 
-  return { expenseCategories, incomeCategories, wallet };
+  return { wallet };
 }
