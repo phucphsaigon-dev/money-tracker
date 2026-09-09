@@ -272,3 +272,36 @@ export const getDashboardData = cache(async () => {
     })),
   };
 });
+
+export const getRecurrings = cache(async () => {
+  const user = await requireUser();
+  const items = await db.recurringTransaction.findMany({
+    where: { userId: user.id, deletedAt: null },
+    include: {
+      wallet: { select: { id: true, name: true } },
+      category: { select: { id: true, name: true, icon: true, color: true } },
+    },
+    orderBy: [{ isActive: "desc" }, { nextRunDate: "asc" }],
+  });
+  return items.map((r) => ({ ...r, amount: Number(r.amount) }));
+});
+
+export const getGoals = cache(async () => {
+  const user = await requireUser();
+  const goals = await db.goal.findMany({
+    where: { userId: user.id, deletedAt: null },
+    orderBy: { status: "asc" },
+  });
+  return goals.map((g) => ({
+    ...g,
+    targetAmount: Number(g.targetAmount),
+    currentAmount: Number(g.currentAmount),
+    percent:
+      Number(g.targetAmount) > 0
+        ? Math.min(
+            (Number(g.currentAmount) / Number(g.targetAmount)) * 100,
+            100
+          )
+        : 0,
+  }));
+});

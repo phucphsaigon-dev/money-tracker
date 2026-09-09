@@ -5,6 +5,8 @@ import { db } from "../lib/db";
 import { createTransaction, deleteTransaction, updateTransaction } from "../lib/transactions";
 import { parseQuickInput, parseQuickAmount, suggestCategory } from "../lib/parser";
 import { closeBook, openBook, getClosure, computePeriodReport } from "../lib/book";
+import { createRecurring, processDueRecurrings, advanceDate } from "../lib/recurring";
+import { createGoal, contributeToGoal, getGoals } from "../lib/goals";
 
 async function main() {
   // 1. Parser
@@ -335,6 +337,85 @@ async function main() {
   console.log("mở khoá rồi sửa được ✅");
 
   await db.user.delete({ where: { id: bkUser.id } });
+
+  // ============ ĐỊNH KỲ (Recurring) ============
+  console.log("== RECURRING ==");
+  const recWallet = await db.wallet.create({
+    data: { userId: user.id, name: "Ví định kỳ", walletType: "CASH", assetType: "ASSET", currency: "VND", balance: 1_000_000 },
+  });
+  const dueDate = new Date();
+  dueDate.setDate(dueDate.getDate() - 1); // quá hạn
+
+  await createRecurring({
+    userId: user.id,
+    walletId: recWallet.id,
+    categoryId: catAnUong.id,
+    type: "EXPENSE",
+    amount: 50_000,
+    frequency: "MONTHLY",
+    nextRunDate: dueDate,
+  });
+  const recList = await db.recurringTransaction.findMany({ where: { userId: user.id } });
+  console.assert(recList.length === 1, `có 1 recurring | got ${recList.length}`);
+
+  // advanceDate
+  const adv = advanceDate(new Date(2026, 0, 15), "MONTHLY");
+  console.assert(adv.getMonth() === 1, `advance monthly sang tháng 2 | got ${adv.getMonth()}`);
+  console.log("advanceDate ok");
+
+  // processDueRecurrings -> sinh 1 transaction + dời nextRunDate
+  const before = Number((await db.wallet.findUnique({ where: { id: recWallet.id } }))!.balance);
+  const createdCount = await processDueRecurrings(user.id);
+  console.assert(createdCount === 1, `sinh đúng 1 giao dịch | got ${createdCount}`);
+  const after = Number((await db.wallet.findUnique({ where: { id: recWallet.id } }))!.balance);
+  console.assert(before - after === 50_000, `ví giảm 50k | ${before}->${after}`);
+  const recUpdated = (await db.recurringTransaction.findFirst({ where: { userId: user.id } }))!;
+  const nextRun = recUpdated.nextRunDate.getTime();
+  const expectedNext = new Date(dueDate).setMonth(dueDate.getMonth() + 1);
+  console.assert(nextRun === expectedNext, `nextRunDate = tháng sau | got ${recUpdated.nextRunDate}`);
+  console.log("processDueRecurrings: ví", before, "->", after, "| next", recUpdated.nextRunDate.toISOString().slice(0, 10));
+
+  // Quá hạn -> processDueRecurrings tạo thêm (bắt kịp 1 lần)
+  // NextRunDate hiện đã tháng sau (chưa quá) nên không sinh thêm
+  const createdAgain = await processDueRecurrings(user.id);
+  console.assert(createdAgain === 0, `không sinh thêm khi chưa đến hạn | got ${createdAgain}`);
+  console.log("processDueRecurrings không đến hạn = 0 ✅");
+
+  // Xoá recurring
+  const rec = recList[0];
+  await db.recurringTransaction.updateMany({ where: { id: rec.id }, data: { deletedAt: new Date() } });
+  console.log("recurring delete ok ✅");
+
+  // ============ MỤC TIÊU (Goals) ============
+  console.log("== GOALS ==");
+  await createGoal({
+    userId: user.id,
+    name: "Quỹ du lịch",
+    targetAmount: 5_000_000,
+  });
+  const goals = await getGoals(user.id);
+  console.assert(goals.length === 1, `có 1 goal | got ${goals.length}`);
+  console.assert(goals[0].percent === 0, `percent ban đầu 0% | got ${goals[0].percent}`);
+
+  const gWallet = await db.wallet.create({
+    data: { userId: user.id, name: "Ví mục tiêu", walletType: "CASH", assetType: "ASSET", currency: "VND", balance: 2_000_000 },
+  });
+  const gId = goals[0].id;
+  await contributeToGoal(gId, user.id, gWallet.id, 2_000_000);
+  const goalAfter = (await getGoals(user.id))[0];
+  console.assert(goalAfter.currentAmount === 2_000_000, `currentAmount 2tr | got ${goalAfter.currentAmount}`);
+  console.assert(goalAfter.percent === 40, `percent 40% | got ${goalAfter.percent}`);
+  const gWalletAfter = Number((await db.wallet.findUnique({ where: { id: gWallet.id } }))!.balance);
+  console.assert(gWalletAfter === 0, `ví mục tiêu trừ 2tr | got ${gWalletAfter}`);
+  console.log("contribute 2tr ->", goalAfter.currentAmount, `(${goalAfter.percent}%)`);
+
+  // Hoàn thành
+  await contributeToGoal(gId, user.id, gWallet.id, 3_000_000);
+  const goalDone = (await getGoals(user.id))[0];
+  console.assert(goalDone.currentAmount === 5_000_000, `đủ tiền | got ${goalDone.currentAmount}`);
+  console.assert(goalDone.status === "ACHIEVED", `status ACHIEVED | got ${goalDone.status}`);
+  console.assert(goalDone.percent === 100, `percent 100% | got ${goalDone.percent}`);
+  console.log("goal đạt mục tiêu ->", goalDone.status, `(${goalDone.percent}%) ✅`);
 
   // Cleanup
   await db.user.deleteMany({ where: { id: user.id } });

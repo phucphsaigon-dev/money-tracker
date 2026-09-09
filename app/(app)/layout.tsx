@@ -9,6 +9,8 @@ const NAV_ITEMS = [
   { href: "/categories", label: "Danh mục", icon: "🏷️" },
   { href: "/wallets", label: "Ví", icon: "👛" },
   { href: "/budgets", label: "Ngân sách", icon: "🎯" },
+  { href: "/recurring", label: "Định kỳ", icon: "🔁" },
+  { href: "/goals", label: "Mục tiêu", icon: "🏆" },
   { href: "/templates", label: "Mẫu nhanh", icon: "⚡" },
   { href: "/reports", label: "Báo cáo", icon: "📄" },
   { href: "/bookkeeping", label: "Khoá sổ", icon: "🔒" },
