@@ -36,14 +36,10 @@ export async function register(
   const passwordHash = await bcrypt.hash(password, 10);
 
   try {
-    const user = await db.$transaction(async (tx) => {
-      const created = await tx.user.create({
-        data: { name, email, passwordHash },
-      });
-      await createDefaultData(created.id);
-      return created;
+    const user = await db.user.create({
+      data: { name, email, passwordHash },
     });
-
+    await createDefaultData(user.id);
     await createSession(user.id);
   } catch {
     return { message: "Có lỗi xảy ra khi tạo tài khoản. Vui lòng thử lại." };
