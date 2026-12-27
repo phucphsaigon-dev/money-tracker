@@ -8,6 +8,18 @@ Xây dựng theo bộ tài liệu phân tích trong [`doc/`](./doc):
 - `TaiLieu_PhanTich_NghiepVu_QuanLyThuChi.md` — SRS/BRD v1.2
 - `LoTrinh_TrienKhai_QuanLyThuChi.md` — Lộ trình triển khai v1.0
 
+## Ảnh chụp màn hình
+
+![Tổng quan — Dashboard](docs/screenshots/dashboard.jpg)
+
+| | |
+|---|---|
+| ![Giao dịch](docs/screenshots/transactions.jpg) | ![Ngân sách](docs/screenshots/budgets.jpg) |
+| ![Mục tiêu tiết kiệm](docs/screenshots/goals.jpg) | ![Giao dịch định kỳ](docs/screenshots/recurring.jpg) |
+| ![Báo cáo thu chi](docs/screenshots/reports.jpg) | ![Khoá sổ](docs/screenshots/bookkeeping.jpg) |
+| ![Ví](docs/screenshots/wallets.jpg) | ![Mẫu nhanh](docs/screenshots/templates.jpg) |
+| ![Danh mục](docs/screenshots/categories.jpg) | |
+
 ## Tính năng đã có
 
 | Mảng | Chi tiết |
@@ -95,7 +107,7 @@ Cần cấu hình biến môi trường `DATABASE_URL` và `AUTH_SECRET` trên m
 
 Issue và Pull Request luôn được hoan nghênh. Trước khi gửi PR, bạn vui lòng chạy `npm run typecheck`, `npm run lint` và `npm test` để bảo đảm các kiểm tra đều đạt.
 
-Nếu phát hiện vấn đề bảo mật, bạn vui lòng gửi qua GitHub Security Advisory của repo (hoặc liên hệ riêng với tác giả) thay vì tạo issue công khai — rất cảm ơn sự hợp tác của bạn.
+Nếu phát hiện vấn đề bảo mật, bạn vui lòng xem [SECURITY.md](./SECURITY.md) và gửi báo cáo qua GitHub Security Advisory của repo (hoặc liên hệ riêng với tác giả) thay vì tạo issue công khai — rất cảm ơn sự hợp tác của bạn.
 
 ## Giấy phép
 
