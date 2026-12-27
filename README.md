@@ -40,6 +40,14 @@ Xây dựng theo bộ tài liệu phân tích trong [`doc/`](./doc):
 ### Chưa làm (GĐ nâng cao theo SRS)
 Settings/hồ sơ (UC-02), tỷ giá tham chiếu & quy đổi ngoại tệ (BR-13/BR-15), báo cáo nâng cao (UC-11), xuất CSV/Excel (UC-13).
 
+## Tài khoản dùng thử (Demo)
+
+| Vai trò | Email | Mật khẩu |
+|---|---|---|
+| Người dùng demo | `demo@money.local` | `demo123456` |
+
+> Tài khoản demo đã được seed **đầy đủ dữ liệu mẫu** (ví, giao dịch, ngân sách, mục tiêu, định kỳ, báo cáo) trên môi trường production. Chỉ dùng để kiểm thử / giới thiệu — không dùng cho dữ liệu thật. Bạn cũng có thể tạo tài khoản riêng qua trang **/register** (dữ liệu của mỗi user hoàn toàn riêng biệt).
+
 ## Công nghệ
 
 - **Framework:** Next.js 16 (App Router, Server Actions, Turbopack), React 19, TypeScript
