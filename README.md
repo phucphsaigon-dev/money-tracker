@@ -1,6 +1,8 @@
 # Money Tracker — Quản lý thu chi cá nhân
 
-Web app quản lý tài chính cá nhân: ghi thu/chi nhanh (Quick Parser + Template), quản lý nhiều ví (tiền mặt, ngân hàng, ví điện tử, thẻ tín dụng), theo dõi ngân sách và xem tổng quan bằng Dashboard.
+Personal finance web app (Vietnamese UI) — Next.js 16, Prisma 7, PostgreSQL.
+
+Web app quản lý tài chính cá nhân: ghi thu/chi nhanh (Quick Parser + Template), quản lý nhiều ví (tiền mặt, ngân hàng, ví điện tử, thẻ tín dụng), theo dõi ngân sách, giao dịch định kỳ, mục tiêu tiết kiệm và xem tổng quan bằng Dashboard.
 
 Xây dựng theo bộ tài liệu phân tích trong [`doc/`](./doc):
 - `TaiLieu_PhanTich_NghiepVu_QuanLyThuChi.md` — SRS/BRD v1.2
@@ -20,9 +22,11 @@ Xây dựng theo bộ tài liệu phân tích trong [`doc/`](./doc):
 | **Dashboard** (UC-10) | Net Worth (asset − liability), thu/chi tháng, chênh lệch, Pie chart chi tiêu theo danh mục, giao dịch gần đây |
 | **Khoá sổ** | (`/bookkeeping`) đóng/mở khoá theo tháng; kỳ đã đóng **chặn tạo/sửa/xoá giao dịch** (giống kế toán); snapshot số dư đầu/cuối kỳ mỗi ví + tổng thu/chi |
 | **Báo cáo PDF** | (`/reports`) báo cáo thu/chi theo kỳ: tổng thu/chi/chênh lệch, bảng ví (số dư đầu kỳ → cuối kỳ), tài sản/nợ/Net Worth; nút **In PDF** → "Save as PDF" |
+| **Giao dịch định kỳ** (UC-07) | (`/recurring`) thu/chi lặp theo ngày/tuần/tháng/năm, tự động ghi nhận khi đến hạn (tạo transaction thật + dời kỳ kế tiếp), bật/tắt, xoá mềm |
+| **Mục tiêu tiết kiệm** (UC-09) | (`/goals`) mục tiêu có tên, số tiền đích, hạn tuỳ chọn; góp tiền vào mục tiêu, theo dõi tiến độ %, đánh dấu đạt, sửa/xoá |
 
 ### Chưa làm (GĐ nâng cao theo SRS)
-Settings/hồ sơ (UC-02), tỷ giá tham chiếu & quy đổi ngoại tệ (BR-13/BR-15), mục tiêu tiết kiệm (UC-09), giao dịch định kỳ (UC-07), báo cáo nâng cao (UC-11), xuất CSV/Excel (UC-13).
+Settings/hồ sơ (UC-02), tỷ giá tham chiếu & quy đổi ngoại tệ (BR-13/BR-15), báo cáo nâng cao (UC-11), xuất CSV/Excel (UC-13).
 
 ## Công nghệ
 
@@ -86,3 +90,13 @@ Tạo user demo (mặc định `demo@money.local` / `demo123456`) + in JWT sessi
 ## Deploy
 
 Cần cấu hình biến môi trường `DATABASE_URL` và `AUTH_SECRET` trên môi trường production (Vercel/Railway/Neon...); chạy `npx prisma migrate deploy` trước khi khởi động app.
+
+## Đóng góp
+
+Issue và Pull Request luôn được hoan nghênh. Trước khi gửi PR, bạn vui lòng chạy `npm run typecheck`, `npm run lint` và `npm test` để bảo đảm các kiểm tra đều đạt.
+
+Nếu phát hiện vấn đề bảo mật, bạn vui lòng gửi qua GitHub Security Advisory của repo (hoặc liên hệ riêng với tác giả) thay vì tạo issue công khai — rất cảm ơn sự hợp tác của bạn.
+
+## Giấy phép
+
+Dự án phát hành theo giấy phép [MIT](./LICENSE) © 2026 Phan Hồng Phúc.

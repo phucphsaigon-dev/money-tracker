@@ -2,6 +2,16 @@
 
 Tất cả thay đổi đáng chú ý của dự án Money Tracker.
 
+## [0.4.0] — 09/09/2026
+
+### Added — Giao dịch định kỳ + Mục tiêu tiết kiệm
+- **Giao dịch định kỳ** (UC-07, `/recurring`): tạo/sửa/xoá mềm, bật/tắt; chu kỳ ngày/tuần/tháng/năm; xử lý các kỳ đến hạn (`processDueRecurrings`) tự sinh transaction thật và dời `nextRunDate` sang kỳ kế tiếp.
+- **Mục tiêu tiết kiệm** (UC-09, `/goals`): tạo/sửa/xoá mềm mục tiêu (tên, số tiền đích, hạn), góp tiền vào mục tiêu, theo dõi tiến độ %, đánh dấu đạt.
+- Schema: thêm model `Goal`, `RecurringTransaction` + enum `GoalStatus`, `RecurringFrequency`.
+
+### Tests
+- `npm test` bổ sung kịch bản giao dịch định kỳ và mục tiêu tiết kiệm.
+
 ## [0.3.0] — 07/09/2026
 
 ### Added — GĐ3: Khoá sổ + Báo cáo thu/chi PDF
