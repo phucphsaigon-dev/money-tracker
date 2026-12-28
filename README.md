@@ -46,7 +46,9 @@ Settings/hồ sơ (UC-02), tỷ giá tham chiếu & quy đổi ngoại tệ (BR-
 |---|---|---|
 | Người dùng demo | `demo@money.local` | `demo123456` |
 
-> Tài khoản demo đã được seed **đầy đủ dữ liệu mẫu** (ví, giao dịch, ngân sách, mục tiêu, định kỳ, báo cáo) trên môi trường production. Chỉ dùng để kiểm thử / giới thiệu — không dùng cho dữ liệu thật. Bạn cũng có thể tạo tài khoản riêng qua trang **/register** (dữ liệu của mỗi user hoàn toàn riêng biệt).
+> **Lưu ý bảo mật:** Đây là tài khoản demo **công khai** trong repo công khai và đã được seed **đầy đủ dữ liệu mẫu** (ví, giao dịch, ngân sách, mục tiêu, định kỳ, báo cáo) trên môi trường demo.
+> - Chỉ dùng để kiểm thử / giới thiệu — **không nhập dữ liệu cá nhân hay dữ liệu thật**.
+> - Trước khi dùng cho production thật, vui lòng đổi mật khẩu hoặc xoá tài khoản demo, đồng thời dùng database riêng và tạo tài khoản riêng qua trang **/register** (dữ liệu của mỗi user hoàn toàn riêng biệt).
 
 ## Công nghệ
 
@@ -90,6 +92,7 @@ npm run dev
 | `npm run lint` | ESLint |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` | Unit test nghiệp vụ (parser, cập nhật số dư, chuyển khoản + phí, hạn mức thẻ, sửa/xóa, khoá sổ) |
+| `npm run seed:demo` | Seed dữ liệu demo cho user `demo@money.local` (idempotent) |
 
 ### Test nghiệp vụ
 ```bash
@@ -103,13 +106,20 @@ npx tsx scripts/make-session.ts [email] [password]
 ```
 Tạo user demo (mặc định `demo@money.local` / `demo123456`) + in JWT session hợp lệ để test thủ công qua cookie.
 
+### Seed dữ liệu demo
+```bash
+npm run seed:demo             # seed nếu user demo chưa có giao dịch
+npm run seed:demo -- --reset  # xoá dữ liệu cũ của user demo rồi seed lại
+```
+Script `scripts/seed-demo.ts` tạo đủ dữ liệu mẫu: 16 danh mục, 5 ví, 42 giao dịch (tháng trước + tháng hiện tại), 7 ngân sách, 3 mục tiêu, 4 mẫu nhanh, 5 giao dịch định kỳ và khoá sổ tháng trước kèm snapshot. Dữ liệu được tính theo tháng hiện tại khi chạy; có thể tuỳ chỉnh `DEMO_EMAIL`, `DEMO_PASSWORD` qua biến môi trường. Script **idempotent** (bỏ qua nếu user demo đã có giao dịch) và chỉ xoá dữ liệu của đúng user demo khi dùng `--reset`.
+
 ## CI/CD
 
-`.github/workflows/ci.yml`: Postgres 16 service + Node 22, chạy `prisma generate` → `migrate deploy` → `typecheck` → `lint` → `test` → `build` trên mỗi push.
+`.github/workflows/ci.yml`: Postgres 16 service + Node 22, chạy `prisma generate` → `migrate deploy` → `typecheck` → `lint` → `test` → `seed:demo` (2 lần để kiểm tra idempotent) → `build` trên mỗi push/PR.
 
 ## Deploy
 
-Cần cấu hình biến môi trường `DATABASE_URL` và `AUTH_SECRET` trên môi trường production (Vercel/Railway/Neon...); chạy `npx prisma migrate deploy` trước khi khởi động app.
+Cấu hình biến môi trường `DATABASE_URL` và `AUTH_SECRET` trên môi trường **Production** và **Preview** (Vercel/Railway/Neon...). Với Render PostgreSQL, dùng **External Database URL** kèm `?sslmode=verify-full` (ví dụ `postgresql://USER:PASSWORD@HOST/DB?sslmode=verify-full`) để tránh lỗi SSL/`P1010`. Chạy `npx prisma migrate deploy` trước khi khởi động app.
 
 ## Đóng góp
 

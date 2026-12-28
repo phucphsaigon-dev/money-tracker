@@ -37,4 +37,5 @@ Các vấn đề ngoài phạm vi (xin lưu ý): lỗi giao diện không ảnh 
 
 - Không commit `.env`, `DATABASE_URL` hay `AUTH_SECRET` lên kho mã.
 - Dùng `AUTH_SECRET` đủ dài, sinh ngẫu nhiên.
+- Tài khoản demo công khai (`demo@money.local`) chỉ dùng cho mục đích trải nghiệm; trước khi dùng dữ liệu thật, vui lòng đổi mật khẩu hoặc xoá tài khoản demo và dùng database riêng.
 - Bật **Private vulnerability reporting** trong GitHub → Settings → Code security để nhận báo cáo kín trực tiếp trên repo.

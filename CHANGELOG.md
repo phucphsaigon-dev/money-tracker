@@ -2,6 +2,21 @@
 
 Tất cả thay đổi đáng chú ý của dự án Money Tracker.
 
+## [0.4.1] — 28/12/2026
+
+### Added
+- `scripts/seed-demo.ts` + lệnh `npm run seed:demo`: seed dữ liệu demo tái lập được (16 danh mục, 5 ví, 42 giao dịch, 7 ngân sách, 3 mục tiêu, 4 mẫu nhanh, 5 giao dịch định kỳ, 1 kỳ khoá sổ + 5 snapshot), idempotent và hỗ trợ `--reset`; CI chạy thử 2 lần để kiểm tra tính idempotent.
+- Bổ sung ghi chú bảo mật rõ ràng cho tài khoản demo công khai (`demo@money.local`) trong README và `SECURITY.md`.
+
+### Fixed
+- Sửa lỗi Prisma `P1010` / `DatabaseAccessDenied` (SSL/TLS required) trên Vercel production bằng cách dùng External Database URL của Render PostgreSQL kèm `?sslmode=verify-full`; cập nhật `DATABASE_URL` cho cả môi trường **Production** và **Preview**, loại bỏ cảnh báo SSL trong log deploy.
+- Đồng bộ dữ liệu demo đầy đủ lên PostgreSQL Render dùng chung với Business OS.
+
+### Changed
+- Nâng cấp bảo mật dependencies: `next` 16.3.4 → 16.5.3, `eslint-config-next` 16.5.3, `@prisma/client`/`@prisma/adapter-pg`/`prisma` 7.10.0 → 7.10.1 và các gói phụ trong phạm vi cho phép; `npm audit` giảm từ 34 xuống còn 4 cảnh báo high (chuỗi bắc cầu `prisma`/`mysql2`/`effect` — chờ nâng cấp Prisma 8 tương thích).
+- `.gitignore` chặn commit `.env*` và `.vercel`.
+- Tài liệu README bổ sung hướng dẫn seed demo, cấu hình env Production/Preview và lưu ý `sslmode=verify-full`.
+
 ## [0.4.0] — 09/09/2026
 
 ### Added — Giao dịch định kỳ + Mục tiêu tiết kiệm

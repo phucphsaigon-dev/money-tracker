@@ -58,5 +58,10 @@ jobs:
       - name: Test business logic
         run: npm test
 
+      - name: Seed demo data (idempotent)
+        run: |
+          npm run seed:demo
+          npm run seed:demo
+
       - name: Build
         run: npm run build
